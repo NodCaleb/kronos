@@ -33,18 +33,22 @@ first valid parse). A failed parse never modifies the snapshot (including the ic
 
 ## 2. Status Indicator (new) — `main/status_builder.h`
 
-```c
-typedef enum {
-    STATUS_LEVEL_GRAY,    /* time not yet synced since boot  → status_gray   */
-    STATUS_LEVEL_YELLOW,  /* synced but degraded            → status_yellow */
-    STATUS_LEVEL_GREEN    /* synced, Wi-Fi up, weather fresh → status_green  */
-} status_level_t;
+The level enum lives in the portable `display_payload.h` (so `display` never includes `main/`):
 
+```c
+/* components/display/include/display_payload.h */
+typedef enum {
+    DISPLAY_STATUS_GRAY,    /* time not yet synced since boot  → status_gray   */
+    DISPLAY_STATUS_YELLOW,  /* synced but degraded            → status_yellow */
+    DISPLAY_STATUS_GREEN    /* synced, Wi-Fi up, weather fresh → status_green  */
+} display_status_level_t;
+
+/* main/status_builder.h */
 #define STATUS_LABEL_LEN 9   /* ≤ 8 chars + NUL (FR-013) */
 
 typedef struct {
-    status_level_t level;
-    char           label[STATUS_LABEL_LEN];
+    display_status_level_t level;
+    char                   label[STATUS_LABEL_LEN];
 } status_indicator_t;
 ```
 
@@ -58,7 +62,7 @@ typedef struct {
 | 4 | `weather.freshness == WEATHER_STALE` | YELLOW | `stale` |
 | 5 | otherwise | GREEN | `synced` |
 
-`status_red.bmp` is shipped in the sample but unused.
+`status_red.bmp` is shipped in the sample but unused. "Wi-Fi down" (row 2) covers `WIFI_STATE_INIT`, `CONNECTING` and `OFFLINE`.
 
 ## 3. Display Payload (changed) — `components/display/include/display_payload.h`
 
@@ -83,7 +87,7 @@ typedef struct {
     float                   temperature;       /* valid only if weather_state != UNAVAILABLE */
     display_weather_state_t weather_state;
     char                    icon_code[4];      /* "" if none */
-    uint8_t                 status_level;      /* status_level_t value */
+    display_status_level_t  status_level;
     char                    status_label[9];
 } display_payload_t;
 ```
@@ -140,6 +144,6 @@ Valid icon codes: `01 02 03 04 09 10 11 13 50` × `d n` = 18.
 |--------|------|--------|
 | `font_4x6`, `font_6x9`, `font_6x12`, `font_9x18b`, `font_10x20` | `matrix_font_t` (glyph table: code point, advance, bbox, bit rows) | `python_screen_sample/fonts/*.bdf` subsets |
 | `weather_icons[18]` | `{ const char code[4]; const uint8_t rgb[1728]; }` | `images/<code>.bmp` |
-| `status_icons[3]` | `{ rgb[48] }` gray/yellow/green | `images/status_*.bmp` |
+| `status_icons[3]` | `{ rgb[48] }` indexed by `display_status_level_t` (gray/yellow/green) | `images/status_*.bmp` |
 
 Relationships: `display_payload_t` → (`display_format`, `assets`) → `canvas` → `panel`.

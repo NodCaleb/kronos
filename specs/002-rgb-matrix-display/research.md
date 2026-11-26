@@ -81,8 +81,8 @@ explicit check in [quickstart.md](quickstart.md).
 - **Glyph coverage** (verified in the sample files): all five fonts contain Cyrillic
   (`ENCODING 10xx`); `10x20`, `4x6`, `9x18B` contain `°` (U+00B0). Needed subsets:
   `6x12`: digits, `.`; `9x18B`: digits, `:`, `-`; `6x9`: digits, `:`, `-`, Cyrillic
-  `ПНВТСРЧБ`; `10x20`: digits, `+`, `-`, `°`; `4x6`: ASCII letters/space used by status
-  labels and boot messages. Generator fails (non-zero exit) if a requested glyph is missing.
+  `ПНВТСРЧБ`; `10x20`: digits, `+`, `-`, `°`; `4x6`: full printable ASCII 0x20–0x7E (status
+  labels and boot messages). Generator fails (non-zero exit) if a requested glyph is missing.
 - **Rationale**: "Same libraries and algorithms" is interpreted as the same font/icon
   assets, layout, and the same compose-from-glyph-bitmaps approach as `adafruit_display_text`
   + `bitmap_font`; CircuitPython libraries cannot run on ESP-IDF C.
@@ -94,11 +94,13 @@ explicit check in [quickstart.md](quickstart.md).
 - **Decision**: Field coordinates/colors come from the spec's *Reference Layout* table.
   Because `adafruit_display_text.Label` positions text by an anchor/baseline convention
   (the `y` values are not simple top-left coordinates), the renderer is calibrated
-  against `python_screen_sample/main_screen.bmp` and `design/main-screen-001.png`
-  (the rendered sample: `22.11.2026`, `ПТ`, `22:24 :18`, `+25°`, `01n`, `synced`).
-  A host test renders the same payload and compares against `main_screen.bmp`
-  pixel-for-pixel (tolerance configurable; the bitmap is a design reference and may differ
-  slightly — any intentional difference is documented in the test).
+  against `python_screen_sample/main_screen.bmp` (a rough guide: `20.11.2026`, `ПТ`,
+  `20:55 :43`, `+10°`, partly-cloudy icon, `synced`). The final image on the working
+  Raspberry Pi panel differs slightly from that bitmap, and `design/main-screen-001.png` is a
+  different, superseded layout (with a forecast row) — neither is a pixel-exact reference.
+  Host tests therefore assert exact pixels only for static lines and field rectangles, and save
+  a rendered BMP for human review; **final fidelity is judged visually** by comparing the
+  ESP32 panel side by side with the Raspberry Pi panel (tasks T015, T022).
 - **Right-aligned temperature**: the sample draws `+25°` (4 × 10 px) from x=25, i.e. up to the
   panel edge. Shorter values (`+5°`, `-7°`, `0°`) are **right-aligned to the same right edge**
   so the degree mark does not jump; the temperature field is fully cleared before each
@@ -125,8 +127,12 @@ explicit check in [quickstart.md](quickstart.md).
 
 - **Decision**: A Kconfig `choice` in `components/display/Kconfig.projbuild`:
   `KRONOS_DISPLAY_LED_MATRIX` (default) / `KRONOS_DISPLAY_OLED`. `CMakeLists.txt` picks
-  backend sources and `REQUIRES` (`esphome__esp-hub75` vs `nopnop2002__ssd1306`) with
-  `if(CONFIG_...)`. `display.h` is the single public header either way. `sdkconfig.defaults`
+  backend **sources** with `if(CONFIG_...)`; the backend component (`esphome__esp-hub75` or
+  `nopnop2002__ssd1306`) is linked with `idf_component_optional_requires` after
+  `idf_component_register`, because `REQUIRES` cannot depend on `CONFIG_*` (requirements are
+  read before the config is loaded). Fallback: both components as unconditional
+  `PRIV_REQUIRES`, with only the selected backend's sources calling them. `display.h` is the
+  single public header either way. `sdkconfig.defaults`
   sets `CONFIG_KRONOS_DISPLAY_LED_MATRIX=y`. `idf_component.yml` lists both managed
   dependencies (the component manager does not support Kconfig-conditional deps; unused
   component is not linked).
@@ -211,7 +217,8 @@ explicit check in [quickstart.md](quickstart.md).
   `-0`, bounds, placeholders), icon-code validation (all 18 valid, bad forms rejected,
   path-traversal strings rejected), `build_status_indicator` (5 states + priority),
   `payload_builder`, parser icon cases (present / missing / malformed), canvas + font + layout
-  (field rectangles, clipping, dim-gray stale color), golden image vs `main_screen.bmp`.
+  (field rectangles, clipping, dim-gray stale color), rendered-sample BMP for visual review
+  (not a pass/fail golden comparison; see R5).
 - On-device: smoke checklist in quickstart (panel start-up, orientation, colors, transitions,
   heap gate, 1-hour soak).
 
@@ -221,7 +228,7 @@ explicit check in [quickstart.md](quickstart.md).
 |------|-----------|
 | Panel driver chip not FM6126A-compatible with the library init | Fallback `panel_pre_init()` bit-bang port of `c12`/`c13`; try `GENERIC` driver |
 | DMA RAM vs TLS heap | R8 gate; reduce bit depth |
-| `main_screen.bmp` differs from live render | Golden test tolerance + documented diffs; design PNG as second reference |
+| ESP32 render differs from the Raspberry Pi panel | Exact tests for lines/rectangles; side-by-side visual comparison on hardware (T022); adjust position constants |
 | 3.3 V logic on 5 V panel | Same as sample (Pico 3.3 V); add 74HCT245 level shifter if unstable |
 | Wi-Fi radio noise / I2S timing interference | Driver is DMA-driven; soak test (quickstart V9) |
 | Generated asset size | Per-font glyph subsets; measure with `idf.py size` |

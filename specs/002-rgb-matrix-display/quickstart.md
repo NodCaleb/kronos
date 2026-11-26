@@ -28,7 +28,7 @@ cd tests\host
 
 Expected: all suites pass, including new ones — `display_format`, `status_indicator`,
 `payload_builder`, `weather_parser` icon cases, `matrix_render` (canvas, font, layout,
-golden image vs `python_screen_sample\main_screen.bmp`).
+canvas, font, layout, rendered-sample BMP saved for visual review; panel-init failure stub).
 
 ## Scenario V2 — Regenerate assets (only if sample assets change)
 
@@ -57,7 +57,9 @@ largest=…)`.
 1. Power the panel first, then the ESP32.
 2. Observe: boot messages (`Kronos v0.1.0`, `Connecting Wi-Fi...`) within 2 s, then the
    layout with dash placeholders and gray status icon + `no sync`.
-3. Compare with `design\main-screen-001.png`: orientation (180°), colors, fonts, lines.
+3. Compare side by side with the working Raspberry Pi panel (same content): orientation
+   (180°), colors, fonts, lines, positions. Differences are recorded and the position
+   constants in `layout.c` adjusted if needed.
 
 Pass: no dark/dim panel, no wrong colors, no scrambled rows. If dark → R1 fallback
 (`panel_pre_init`), try `GENERIC` shift driver; if wrong colors → recheck R/G/B wiring.
@@ -96,15 +98,25 @@ and logged `largest` free internal block ≥ 60 KB after display init. If it fai
 Run ≥ 1 hour with two forced Wi-Fi drops and several weather refreshes. Observe: no flicker,
 tearing, frozen seconds, or reboot (`monitor` shows no `Guru Meditation`/task WDT).
 
+## Scenario V9b — 24-hour run (US4, SC-002)
+
+Leave the device running for 24 hours with Wi-Fi connected. At the start and end compare the
+displayed time with a reference clock (photo or visual); check the serial log for NTP
+re-sync entries and no reboot. Record results in `docs/RGB-matrix.md`.
+
 ## Scenario V10 — OLED backend still builds (FR-018)
 
 ```powershell
-idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.oled" build
+idf.py -B build_oled -D SDKCONFIG=build_oled\sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.oled" build
+Select-String -Path build_oled\sdkconfig -Pattern "CONFIG_KRONOS_DISPLAY"
 ```
 
-(`sdkconfig.oled` sets `CONFIG_KRONOS_DISPLAY_OLED=y`.) Expected: builds and behaves as the
+(`sdkconfig.oled` sets `CONFIG_KRONOS_DISPLAY_OLED=y`; a separate build directory and sdkconfig are
+required because the existing `sdkconfig` would otherwise override the defaults.) Expected:
+`CONFIG_KRONOS_DISPLAY_OLED=y`, the build links `nopnop2002__ssd1306` rather than
+`esphome__esp-hub75`, and it behaves as the
 MVP on the SSD1306.
 
 ## Done criteria
 
-V1 and V3 pass in CI/dev machine; V4–V9 pass on hardware; V10 builds.
+V1 and V3 pass in CI/dev machine; V4–V9b pass on hardware; V10 builds.

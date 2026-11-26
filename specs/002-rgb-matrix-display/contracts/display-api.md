@@ -13,7 +13,9 @@ Public C interfaces added or changed by this feature. Existing API in
 esp_err_t display_init(void);
 // Initialise the selected backend. LED matrix: configure and start the panel (pins/rotation/
 // FM6126A init), clear the canvas, draw static layout elements.
-// Returns ESP_OK; ESP_FAIL / ESP_ERR_NO_MEM if the panel driver cannot start (logged).
+// Returns ESP_OK; ESP_FAIL / ESP_ERR_NO_MEM if the panel driver cannot start (logged). Failure
+// is non-fatal: the caller (main.c) logs it and continues; afterwards display_render() and
+// display_show_message() are no-ops.
 
 void display_render(const display_payload_t *payload);
 // Render the payload. NULL → no-op. Must not block (> a few ms), must not allocate, must not

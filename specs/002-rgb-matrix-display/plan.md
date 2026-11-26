@@ -17,8 +17,9 @@ Technical approach (details in [research.md](research.md)):
 - **Panel driver**: `esphome/esp-hub75` (native ESP-IDF, ESP32 I2S DMA, built-in `FM6126A`
   shift-driver init that replaces the sample's `c12`/`c13` start-up sequence, 180° rotation,
   6-bit depth). Wrapped by one thin C++ adapter exposing a C API.
-- **Rendering**: a pure-C 64×64 RGB888 canvas + field renderer (host-testable, golden-image
-  check against `python_screen_sample/main_screen.bmp`). Only changed fields are recomposed
+- **Rendering**: a pure-C 64×64 RGB888 canvas + field renderer (host-testable; exact tests for
+  lines and field rectangles, plus a rendered-sample BMP for visual comparison with the
+  Raspberry Pi panel). Only changed fields are recomposed
   and pushed to the panel as dirty rectangles.
 - **Assets**: the sample's BDF fonts and BMP icons are converted at development time by
   `tools/gen_assets.py` into committed `const` C arrays (no SD card, no filesystem, no
@@ -42,7 +43,7 @@ tables, estimate); no SPIFFS/SD; NVS unchanged
 
 **Testing**: Unity host tests (existing `tests/host` CMake project): display formatting,
 icon-code validation/lookup, status mapping, payload building, weather-parser icon field,
-canvas/text renderer and golden-image comparison; on-device smoke test per
+canvas/text renderer and a rendered-sample BMP saved for visual review; on-device smoke test per
 [quickstart.md](quickstart.md)
 
 **Target Platform**: ESP32-WROOM-32 + 64×64 P3.0 HUB75 panel (FM6126A-class driver chips,
@@ -167,7 +168,7 @@ tests/host/
 ├── test_status_builder.c           # CHANGED: indicator mapping
 ├── test_weather_parser.c           # CHANGED: icon code cases
 ├── test_payload_builder.c          # NEW
-└── test_matrix_render.c            # NEW: canvas/font/layout + golden comparison
+└── test_matrix_render.c            # NEW: canvas/font/layout + rendered-sample BMP for review + panel-init failure stub
 
 docs/                               # CHANGED: architecture.md, modules.md, deployment.md, RGB-matrix.md, testing.md
 sdkconfig.defaults                  # CHANGED: select LED matrix backend + default pins/bit depth

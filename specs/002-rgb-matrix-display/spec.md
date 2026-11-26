@@ -205,6 +205,7 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
   gray + `no sync` = time not yet synchronized since boot; yellow + `no wifi` = time synchronized
   but Wi-Fi down; yellow + `no wx` = Wi-Fi up but weather unavailable; yellow + `stale` =
   weather stale; otherwise green + `synced` (time synchronized, Wi-Fi up, weather fresh).
+  "Wi-Fi down" means `WIFI_STATE_INIT`, `CONNECTING` or `OFFLINE`.
 - **FR-015**: Every displayed value MUST be taken from shared application state; the display
   module MUST NOT contain hardcoded date, weekday, time, temperature, icon or status values
   and MUST NOT fetch data itself.
