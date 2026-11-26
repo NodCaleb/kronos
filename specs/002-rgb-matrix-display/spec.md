@@ -10,6 +10,19 @@
 
 ---
 
+## Clarifications
+
+### Session 2026-11-26
+
+- Q: How is the display chosen? → A: Build-time selection; exactly one display (LED matrix or OLED) is compiled in and active per build
+- Q: Status indicator mapping? → A: Priority order — gray `no sync` (not yet synced) > yellow `no wifi` > yellow `no wx` > yellow `stale` > green `synced`
+- Q (user amendment 2026-11-26): Which icon before first sync? → A: Gray status icon (`status_gray.bmp`) replaces red for the not-synced state
+- Q: How does stale weather look? → A: Temperature in dim gray with last-known icon; unavailable shows `--°` and no icon
+- Q: What do time fields show before first sync? → A: Dash placeholders in normal positions (`--.--.----`, `--`, `--:--`, `:--`)
+- Q: Fallback when icon code is unknown/invalid? → A: Blank icon area plus logged warning (no fallback asset)
+
+---
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 — Live Date, Weekday and Time on the LED Matrix (Priority: P1)
@@ -36,8 +49,8 @@ match and advance on their own, with no hardcoded values visible.
    change at local midnight — all in the configured time zone.
 
 3. **Given** the device has never synchronized time since boot, **When** the layout is shown,
-   **Then** the time, seconds and date fields show neutral placeholders (not a misleading
-   epoch time) until the first synchronization completes.
+   **Then** the date, weekday, time and seconds fields show the dash placeholders from FR-007
+   (not a misleading epoch time) until the first synchronization completes.
 
 4. **Given** time was synchronized and Wi-Fi is lost, **When** the network drops, **Then** the
    time fields keep advancing from the internal clock without blanking or freezing.
@@ -72,12 +85,13 @@ confirm the matching icon file is shown.
    the device or disturbing the time fields.
 
 4. **Given** the weather provider returns an icon code for which no icon file exists, **When**
-   the panel updates, **Then** the temperature is still shown, no icon (or a neutral fallback)
-   is drawn, the condition is logged, and nothing crashes.
+   the panel updates, **Then** the temperature is still shown, the icon area is blank, the
+   condition is logged as a warning, and nothing crashes.
 
 5. **Given** weather data is stale (older than twice the refresh interval) or has never been
-   obtained, **When** the panel updates, **Then** stale data is shown last-known but visually
-   distinguished, and "unavailable" is shown as a placeholder (`--°`, no icon) — never as a
+   obtained, **When** the panel updates,
+   **Then** stale data is shown last-known with the temperature in dim gray (distinct from fresh
+   white), and "unavailable" is shown as a placeholder (`--°`, no icon) — never as a
    fake temperature.
 
 ---
@@ -99,12 +113,12 @@ while Wi-Fi is turned off/on and NTP/weather become reachable/unreachable.
 1. **Given** time is synchronized and weather is fresh, **When** the status is shown, **Then**
    the green status icon and the label `synced` are displayed.
 
-2. **Given** time is synchronized but weather is stale or unavailable (or the network is
-   down after a good sync), **When** the status is shown, **Then** the yellow status icon and
-   a matching short label are displayed.
+2. **Given** time is synchronized but Wi-Fi is down, or weather is stale or unavailable,
+   **When** the status is shown, **Then** the yellow status icon and the label `no wifi`,
+   `stale` or `no wx` (per FR-014 priority) are displayed.
 
 3. **Given** time has not been synchronized since boot, **When** the status is shown, **Then**
-   the red status icon and a matching short label are displayed.
+   the gray status icon and the label `no sync` are displayed.
 
 4. **Given** the state changes (e.g. Wi-Fi returns and NTP syncs), **When** the change occurs,
    **Then** the indicator updates within one second without any user action.
@@ -166,8 +180,9 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
   the sample: `ПН ВТ СР ЧТ ПТ СБ ВС`) next to the date.
 - **FR-006**: The time MUST be shown dynamically as `HH:MM` (24-hour) in the large font with the
   seconds as `:SS` in the small font, updated once per second.
-- **FR-007**: Before the first successful time synchronization the date, time and seconds
-  fields MUST show placeholders instead of a computed value.
+- **FR-007**: Before the first successful time synchronization the fields MUST show dash
+  placeholders in their normal positions: date `--.--.----`, weekday `--`, time `--:--`,
+  seconds `:--`.
 - **FR-008**: The temperature MUST be shown dynamically from the latest weather data as a
   rounded integer with explicit `+` for positive values, `-` for negative values, `0` without
   sign, and a degree mark (e.g. `+25°`, `-7°`, `0°`).
@@ -178,16 +193,18 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
   in addition to the numeric condition code and temperature, so the display can choose the icon.
 - **FR-011**: The icon code MUST be validated (two digits followed by `d` or `n`, from the
   known icon set) before it is used to select an icon; invalid or unknown codes MUST result in
-  no icon (or a neutral fallback) and a logged warning.
-- **FR-012**: When weather data is stale or unavailable, the temperature and icon area MUST
-  show a visually distinct stale or placeholder state respectively (distinct from fresh), per
-  constitution Principle III.
-- **FR-013**: The status area MUST show a status icon (green / yellow / red from the sample
-  assets) and a short text label (≤ 8 characters) derived from current device state: time
+  no icon being drawn (blank icon area) and a logged warning.
+- **FR-012**: When weather data is stale, the temperature MUST be drawn in dim gray (instead
+  of white) with the last-known icon still shown; when weather is unavailable, the
+  temperature area MUST show `--°` and no weather icon is drawn (per constitution
+  Principle III).
+- **FR-013**: The status area MUST show a status icon (gray / yellow / green from the sample
+  assets; `status_red.bmp` is provided but not used by this feature) and a short text label (≤ 8 characters) derived from current device state: time
   synchronization state, Wi-Fi state and weather freshness.
-- **FR-014**: The status mapping MUST be: green + `synced` = time synchronized and weather
-  fresh; yellow = time synchronized but weather stale/unavailable or network lost; red = time
-  not synchronized.
+- **FR-014**: The status mapping MUST be evaluated in this priority order (first match wins):
+  gray + `no sync` = time not yet synchronized since boot; yellow + `no wifi` = time synchronized
+  but Wi-Fi down; yellow + `no wx` = Wi-Fi up but weather unavailable; yellow + `stale` =
+  weather stale; otherwise green + `synced` (time synchronized, Wi-Fi up, weather fresh).
 - **FR-015**: Every displayed value MUST be taken from shared application state; the display
   module MUST NOT contain hardcoded date, weekday, time, temperature, icon or status values
   and MUST NOT fetch data itself.
@@ -196,8 +213,9 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
 - **FR-017**: Panel refreshing and field updates MUST NOT block, and MUST NOT be blocked by,
   Wi-Fi, NTP or weather tasks.
 - **FR-018**: The display module MUST keep the existing display abstraction so the LED matrix
-  is selectable as a display type at build/configuration time; no business-logic module
-  changes are required to switch between the OLED reference display and the LED matrix.
+  is selectable as a display type at build time (exactly one display driver is compiled in
+  and active per build); no business-logic module changes are required to switch between the
+  OLED reference display and the LED matrix.
 - **FR-019**: Panel pin assignment for the ESP32 MUST be configurable (not hardcoded in logic)
   and documented against the ribbon-cable pinout in `docs/RGB-matrix.md`.
 - **FR-020**: Fonts and icon files MUST be stored on the device (flash) and loaded without
@@ -222,7 +240,7 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
 | Separator lines | y=12 (width 43), y=27 (width 60), y=55 (width 60) | — | blue `#639BFF`, blue `#639BFF`, gray `#696A6A` |
 | Temperature | 25, 41 | 10×20 | white |
 | Weather icon | 1, 30 | bitmap | per icon file |
-| Status icon | 2, 58 | bitmap | green / yellow / red |
+| Status icon | 2, 58 | bitmap | gray / yellow / green |
 | Status label | 8, 60 | 4×6 | gray `#666666` |
 
 ### Key Entities
@@ -234,11 +252,12 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
   condition code, provider icon code, fetch timestamp and freshness (fresh / stale /
   unavailable). Icon code is the new attribute added by this feature.
 - **Device Status**: Time-sync state, Wi-Fi state and weather freshness combined into one of
-  three indicator colors with a short label.
+  one of three indicator icons (gray / yellow / green) with a short label.
 - **Panel Configuration**: Panel size, color depth, rotation, scan layout and ESP32 pin
   assignment for the LED matrix.
 - **Display Assets**: Fonts (4×6, 6×9, 6×12, 9×18 bold, 10×20), 18 weather icons
-  (`01d … 50n`) and 3 status icons stored in device flash.
+  (`01d … 50n`) and status icons (`status_gray`, `status_yellow`, `status_green` used;
+  `status_red` provided but unused) stored in device flash.
 
 ## Success Criteria *(mandatory)*
 
@@ -264,7 +283,7 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
 ## Assumptions
 
 - The LED matrix becomes the primary display for the device; the existing OLED driver remains
-  available as an alternative selected through configuration.
+  available as an alternative selected at build time (one display per build).
 - The panel is the same P3.0 64×64 module wired per `docs/RGB-matrix.md`; the ribbon pinout
   there lists Raspberry Pi Pico pins, so the ESP32 GPIO mapping is a design-time decision
   (recorded in documentation, configurable per FR-019).
@@ -279,8 +298,8 @@ weather refreshes and reconnects; observe the panel for flicker, tearing or froz
   locale configuration remains out of scope (consistent with the MVP clarification).
 - The MVP hourly forecast is not shown on the LED layout (the reference layout has no space
   for it); forecast data remains in shared state for a future screen.
-- Status labels beyond `synced` are short English labels chosen at planning time (e.g.
-  `no wifi`, `stale`, `no sync`) and fit in the 4×6 font in the reserved width.
+- Status labels are fixed by FR-014 (`synced`, `no wifi`, `no wx`, `stale`, `no sync`) and
+  fit in the 4×6 font in the reserved width.
 - Brightness is fixed at the sample's level; brightness control is out of scope.
 - Time zone, DST, Wi-Fi, NTP and weather refresh behavior are inherited unchanged from
   `001-mvp-clock`.
