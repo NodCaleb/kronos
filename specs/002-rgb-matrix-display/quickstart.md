@@ -91,7 +91,7 @@ Walk through: boot (gray `no sync`) → synced (green `synced`) → Wi-Fi off (y
 
 In the monitor, confirm after the first successful weather fetch: no TLS allocation errors,
 and logged `largest` free internal block ≥ 60 KB after display init. If it fails, reduce
-`HUB75_BIT_DEPTH` and re-run.
+`CONFIG_HUB75_BIT_DEPTH_<n>` (for example `CONFIG_HUB75_BIT_DEPTH_5`) and re-run.
 
 ## Scenario V9 — Stability soak (US4, SC-006)
 

@@ -6,6 +6,13 @@ set(CMAKE_C_STANDARD 11)
 # HOST_BUILD disables all ESP-IDF/FreeRTOS headers in guarded source files
 add_compile_definitions(HOST_BUILD=1)
 
+# Test sources contain UTF-8 literals (Cyrillic weekdays, degree sign)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
+get_filename_component(REPO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+
 include(FetchContent)
 
 # --- Unity test framework (DOWNLOAD_ONLY avoids cmake version compatibility issues) ---
@@ -45,7 +52,17 @@ set(SOURCES_UNDER_TEST
     ../../components/time_sync/time_format.c
     ../../components/app_config/app_config.c
     ../../main/status_builder.c
+    ../../components/display/matrix/canvas.c
+    ../../components/display/matrix/font.c
+    ../../components/display/matrix/layout.c
+    ../../components/display/matrix/display_matrix.c
+    ../../components/display/display_format.c
+    ../../main/payload_builder.c
 )
+
+# Generated fonts and icons (tools/gen_assets.py)
+file(GLOB MATRIX_ASSET_SOURCES CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/matrix/assets/*.c)
 
 # --- Test sources ---
 set(TEST_SOURCES
@@ -54,9 +71,15 @@ set(TEST_SOURCES
     test_time_format.c
     test_app_config.c
     test_status_builder.c
+    test_matrix_render.c
+    test_display_format.c
+    test_payload_builder.c
+    test_display_matrix.c
 )
 
-add_executable(host_tests ${SOURCES_UNDER_TEST} ${TEST_SOURCES})
+add_executable(host_tests ${SOURCES_UNDER_TEST} ${MATRIX_ASSET_SOURCES} ${TEST_SOURCES})
+
+target_compile_definitions(host_tests PRIVATE KRONOS_REPO_DIR="${REPO_DIR}")
 
 target_include_directories(host_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -64,6 +87,9 @@ target_include_directories(host_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/app_state/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/weather_service/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/time_sync/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/matrix
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/matrix/assets
     ${CMAKE_CURRENT_SOURCE_DIR}/../../main
 )
 

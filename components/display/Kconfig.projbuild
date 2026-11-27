@@ -1,0 +1,122 @@
+menu "Kronos Display"
+
+    choice KRONOS_DISPLAY_BACKEND
+        prompt "Display backend"
+        default KRONOS_DISPLAY_LED_MATRIX
+        help
+            Exactly one display backend is compiled into the firmware.
+
+        config KRONOS_DISPLAY_LED_MATRIX
+            bool "64x64 HUB75 RGB LED matrix"
+
+        config KRONOS_DISPLAY_OLED
+            bool "SSD1306 128x64 OLED (MVP)"
+    endchoice
+
+    menu "LED matrix"
+        depends on KRONOS_DISPLAY_LED_MATRIX
+
+        config KRONOS_MATRIX_WIDTH
+            int "Panel width (pixels)"
+            range 64 64
+            default 64
+            help
+                The reference layout and the canvas are 64x64; the value is fixed.
+
+        config KRONOS_MATRIX_HEIGHT
+            int "Panel height (pixels)"
+            range 64 64
+            default 64
+
+        choice KRONOS_MATRIX_ROTATION_CHOICE
+            prompt "Panel rotation"
+            default KRONOS_MATRIX_ROTATION_180
+            help
+                The reference Raspberry Pi panel is mounted rotated by 180 degrees.
+
+            config KRONOS_MATRIX_ROTATION_0
+                bool "0 degrees"
+            config KRONOS_MATRIX_ROTATION_90
+                bool "90 degrees"
+            config KRONOS_MATRIX_ROTATION_180
+                bool "180 degrees"
+            config KRONOS_MATRIX_ROTATION_270
+                bool "270 degrees"
+        endchoice
+
+        config KRONOS_MATRIX_ROTATION
+            int
+            default 0 if KRONOS_MATRIX_ROTATION_0
+            default 90 if KRONOS_MATRIX_ROTATION_90
+            default 180 if KRONOS_MATRIX_ROTATION_180
+            default 270 if KRONOS_MATRIX_ROTATION_270
+
+        config KRONOS_MATRIX_BRIGHTNESS
+            int "Brightness (0-255)"
+            range 1 255
+            default 255
+
+        menu "Panel GPIO pins"
+
+            config KRONOS_MATRIX_PIN_R1
+                int "R1 (upper half red)"
+                range 0 39
+                default 25
+            config KRONOS_MATRIX_PIN_G1
+                int "G1 (upper half green)"
+                range 0 39
+                default 26
+            config KRONOS_MATRIX_PIN_B1
+                int "B1 (upper half blue)"
+                range 0 39
+                default 27
+            config KRONOS_MATRIX_PIN_R2
+                int "R2 (lower half red)"
+                range 0 39
+                default 14
+            config KRONOS_MATRIX_PIN_G2
+                int "G2 (lower half green)"
+                range 0 39
+                default 32
+            config KRONOS_MATRIX_PIN_B2
+                int "B2 (lower half blue)"
+                range 0 39
+                default 13
+            config KRONOS_MATRIX_PIN_A
+                int "Row address A"
+                range 0 39
+                default 23
+            config KRONOS_MATRIX_PIN_B
+                int "Row address B"
+                range 0 39
+                default 19
+            config KRONOS_MATRIX_PIN_C
+                int "Row address C"
+                range 0 39
+                default 5
+            config KRONOS_MATRIX_PIN_D
+                int "Row address D"
+                range 0 39
+                default 17
+            config KRONOS_MATRIX_PIN_E
+                int "Row address E (labelled LE on some ribbons)"
+                range 0 39
+                default 18
+            config KRONOS_MATRIX_PIN_LAT
+                int "Latch (LAT / STB)"
+                range 0 39
+                default 4
+            config KRONOS_MATRIX_PIN_OE
+                int "Output enable (OE)"
+                range 0 39
+                default 33
+            config KRONOS_MATRIX_PIN_CLK
+                int "Clock (CLK)"
+                range 0 39
+                default 16
+
+        endmenu
+
+    endmenu
+
+endmenu

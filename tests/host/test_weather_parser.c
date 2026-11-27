@@ -1,6 +1,7 @@
 #include "unity.h"
 #include "host_stubs.h"
 #include "weather_service.h"
+#include <stdio.h>
 #include <string.h>
 
 /* Minimal valid OWM One Call 3.0 JSON with exactly 6 hourly slots. */
@@ -116,6 +117,49 @@ static void test_condition_id_zero_rejected(void)
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_RESPONSE, ret);
 }
 
+/* Build a minimal response whose current.weather[0] fragment is `weather_fragment`. */
+static esp_err_t parse_with_weather(const char *weather_fragment, weather_data_t *out)
+{
+    char json[512];
+    snprintf(json, sizeof(json),
+             "{\"current\":{\"temp\":10.0,\"weather\":[{\"id\":800,\"description\":\"clear\"%s}]},"
+             "\"hourly\":[{\"dt\":3600,\"temp\":9.0,\"weather\":[{\"id\":500,\"description\":\"rain\"}]}]}",
+             weather_fragment);
+    return weather_parse(json, strlen(json), out);
+}
+
+static void expect_icon(const char *fragment, const char *expected)
+{
+    weather_data_t result;
+    memset(&result, 0x7F, sizeof(result));   /* proves the icon is always written/terminated */
+    TEST_ASSERT_EQUAL(ESP_OK, parse_with_weather(fragment, &result));
+    TEST_ASSERT_EQUAL_STRING(expected, result.current_icon_code);
+}
+
+/* 6. Icon code is copied verbatim; missing, over-long, path-like or non-string values give "". */
+static void test_icon_code_parsing(void)
+{
+    expect_icon(",\"icon\":\"01d\"", "01d");
+    expect_icon(",\"icon\":\"50n\"", "50n");
+    expect_icon(",\"icon\":\"99x\"", "99x");
+    expect_icon(",\"icon\":\"../x\"", "");
+    expect_icon(",\"icon\":\"0123\"", "");
+    expect_icon(",\"icon\":\"\"", "");
+    expect_icon(",\"icon\":1", "");
+    expect_icon("", "");
+}
+
+/* 7. A failed parse leaves the previous icon code untouched. */
+static void test_icon_code_kept_on_failed_parse(void)
+{
+    weather_data_t result;
+    memset(&result, 0, sizeof(result));
+    strcpy(result.current_icon_code, "10n");
+
+    TEST_ASSERT_EQUAL(ESP_ERR_INVALID_RESPONSE, weather_parse("{}", 2, &result));
+    TEST_ASSERT_EQUAL_STRING("10n", result.current_icon_code);
+}
+
 void run_weather_parser_tests(void)
 {
     RUN_TEST(test_valid_json_parses_correctly);
@@ -123,4 +167,6 @@ void run_weather_parser_tests(void)
     RUN_TEST(test_missing_current_rejected);
     RUN_TEST(test_out_unchanged_on_failure);
     RUN_TEST(test_condition_id_zero_rejected);
+    RUN_TEST(test_icon_code_parsing);
+    RUN_TEST(test_icon_code_kept_on_failed_parse);
 }

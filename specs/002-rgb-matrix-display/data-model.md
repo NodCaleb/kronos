@@ -136,7 +136,7 @@ Valid icon codes: `01 02 03 04 09 10 11 13 50` × `d n` = 18.
 | `KRONOS_MATRIX_ROTATION` | 180 | 0/90/180/270 |
 | `KRONOS_MATRIX_BRIGHTNESS` | 255 | fixed at build time |
 | `KRONOS_MATRIX_PIN_R1..B2, A..E, LAT, OE, CLK` | table in research R3 | GPIO numbers |
-| `HUB75_BIT_DEPTH` (driver option) | 6 | via sdkconfig.defaults |
+| `CONFIG_HUB75_BIT_DEPTH_6` (driver choice; sets `CONFIG_HUB75_BIT_DEPTH=6`) | 6 | via sdkconfig.defaults |
 
 ## 7. Generated Assets — `components/display/matrix/assets/`
 

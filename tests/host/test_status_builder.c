@@ -85,6 +85,44 @@ static void test_offline_not_synced_shows_offline_no_sync(void)
     TEST_ASSERT_EQUAL_STRING("Offline, no sync", buf);
 }
 
+static void expect_indicator(wifi_state_t wifi, time_sync_state_t time_s, weather_freshness_t fresh,
+                             display_status_level_t level, const char *label)
+{
+    app_state_t s = make_state(wifi, time_s, fresh);
+    status_indicator_t ind;
+    memset(&ind, 0x7F, sizeof(ind));
+    build_status_indicator(&s, &ind);
+    TEST_ASSERT_EQUAL_INT(level, ind.level);
+    TEST_ASSERT_EQUAL_STRING(label, ind.label);
+    TEST_ASSERT_LESS_OR_EQUAL(8, (int)strlen(ind.label));
+}
+
+/* Indicator: the five rows of the mapping table */
+static void test_indicator_mapping_rows(void)
+{
+    expect_indicator(WIFI_STATE_CONNECTED, TIME_STATE_NOT_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_GRAY, "no sync");
+    expect_indicator(WIFI_STATE_OFFLINE, TIME_STATE_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_YELLOW, "no wifi");
+    expect_indicator(WIFI_STATE_CONNECTED, TIME_STATE_SYNCED, WEATHER_UNAVAILABLE, DISPLAY_STATUS_YELLOW, "no wx");
+    expect_indicator(WIFI_STATE_CONNECTED, TIME_STATE_SYNCED, WEATHER_STALE, DISPLAY_STATUS_YELLOW, "stale");
+    expect_indicator(WIFI_STATE_CONNECTED, TIME_STATE_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_GREEN, "synced");
+}
+
+/* Indicator: priority order, first match wins */
+static void test_indicator_priority(void)
+{
+    expect_indicator(WIFI_STATE_OFFLINE, TIME_STATE_NOT_SYNCED, WEATHER_UNAVAILABLE, DISPLAY_STATUS_GRAY, "no sync");
+    expect_indicator(WIFI_STATE_OFFLINE, TIME_STATE_SYNCED, WEATHER_STALE, DISPLAY_STATUS_YELLOW, "no wifi");
+    expect_indicator(WIFI_STATE_OFFLINE, TIME_STATE_SYNCED, WEATHER_UNAVAILABLE, DISPLAY_STATUS_YELLOW, "no wifi");
+}
+
+/* Indicator: every Wi-Fi state other than CONNECTED counts as "no wifi" once time is synced */
+static void test_indicator_wifi_states_after_sync(void)
+{
+    expect_indicator(WIFI_STATE_INIT, TIME_STATE_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_YELLOW, "no wifi");
+    expect_indicator(WIFI_STATE_CONNECTING, TIME_STATE_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_YELLOW, "no wifi");
+    expect_indicator(WIFI_STATE_OFFLINE, TIME_STATE_SYNCED, WEATHER_FRESH, DISPLAY_STATUS_YELLOW, "no wifi");
+}
+
 void run_status_builder_tests(void)
 {
     RUN_TEST(test_wifi_init_shows_connecting);
@@ -95,4 +133,7 @@ void run_status_builder_tests(void)
     RUN_TEST(test_connected_synced_unavailable_shows_weather_na);
     RUN_TEST(test_offline_synced_shows_wifi_offline);
     RUN_TEST(test_offline_not_synced_shows_offline_no_sync);
+    RUN_TEST(test_indicator_mapping_rows);
+    RUN_TEST(test_indicator_priority);
+    RUN_TEST(test_indicator_wifi_states_after_sync);
 }

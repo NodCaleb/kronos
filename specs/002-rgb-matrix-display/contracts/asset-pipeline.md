@@ -34,7 +34,7 @@ requested glyph is missing, a BMP is not 24-bit uncompressed, or dimensions diff
 | `font_<name>.c` | `const matrix_font_t font_<name>` (sorted glyph table for binary search) |
 | `icons_weather.c` | `const weather_icon_t weather_icons[18]` ordered by code (`01d,01n,02d,…,50n`) |
 | `icons_status.c` | `const status_icon_t status_icons[3]` indexed by `display_status_level_t` |
-| `assets.h` | extern declarations, `WEATHER_ICON_COUNT 18`, `MATRIX_FONT_*` |
+| `assets.h` | extern declarations (`font_4x6`, `font_6x9`, `font_6x12`, `font_9x18b`, `font_10x20`, `weather_icons`, `status_icons`), `WEATHER_ICON_COUNT 18`, `STATUS_ICON_COUNT 3`; the types come from the hand-written `font.h` and `icons.h` |
 
 Determinism: running the tool twice yields byte-identical output (no timestamps).
 

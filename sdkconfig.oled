@@ -1,0 +1,5 @@
+# Overlay selecting the SSD1306 OLED backend instead of the LED matrix.
+# Build (PowerShell), separate build dir and sdkconfig so the default build is untouched:
+#   idf.py -B build_oled -D SDKCONFIG=build_oled\sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.oled" build
+CONFIG_KRONOS_DISPLAY_OLED=y
+# CONFIG_KRONOS_DISPLAY_LED_MATRIX is not set

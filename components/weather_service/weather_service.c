@@ -5,6 +5,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "wifi_manager.h"
@@ -229,10 +230,20 @@ static void weather_task(void *pvArg)
         st->last_weather_update_s  = parsed.fetch_timestamp_s;
         app_state_unlock();
 
-        ESP_LOGI(TAG, "Weather updated: %.1f°  %s  (%d forecast slots)",
+        ESP_LOGI(TAG, "Weather updated: %.1f°  %s  icon=%s  (%d forecast slots)",
                  (double)parsed.current_temp,
                  parsed.current_condition_text,
+                 parsed.current_icon_code,
                  parsed.forecast_count);
+
+        /* Memory gate (quickstart V8): the LED matrix DMA buffers must leave room for TLS */
+        static bool s_heap_logged;
+        if (!s_heap_logged) {
+            s_heap_logged = true;
+            ESP_LOGI(TAG, "heap after first fetch: free_int=%u largest=%u",
+                     (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                     (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        }
 
         vTaskDelay(pdMS_TO_TICKS(retry_interval_s * 1000));
     }

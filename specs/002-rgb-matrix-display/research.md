@@ -33,8 +33,8 @@ explicit check in [quickstart.md](quickstart.md).
 
 ## R2 — Panel configuration values
 
-- **Decision**: 6-bit color depth (same as sample), set via `CONFIG_HUB75_BIT_DEPTH` /
-  `HUB75_BIT_DEPTH=6` (compile-time only in the driver); single buffer (`double_buffer=false`);
+- **Decision**: 6-bit color depth (same as sample), set via `CONFIG_HUB75_BIT_DEPTH_6=y` in
+  `sdkconfig.defaults` (a driver Kconfig choice that sets `CONFIG_HUB75_BIT_DEPTH=6`; compile-time only in the driver); single buffer (`double_buffer=false`);
   CIE 1931 gamma left at the driver default; brightness constant from Kconfig (default 255,
   scaled by driver) — runtime brightness control is out of scope.
 - **Rationale**: Double buffering would need ~2× DMA RAM and a full redraw per frame; with

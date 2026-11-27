@@ -13,8 +13,15 @@ CONFIG_ESP_TLS_USING_MBEDTLS=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 
 # Partition table
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partition-table.csv"
 
 # OTA
 CONFIG_APP_UPDATE_VERIFY_AFTER_REBOOT=y
+
+# Display backend (build-time choice; see components/display/Kconfig.projbuild)
+CONFIG_KRONOS_DISPLAY_LED_MATRIX=y
+
+# HUB75 driver: 6-bit colour depth matches the Raspberry Pi sample and saves DMA RAM
+CONFIG_HUB75_BIT_DEPTH_6=y
