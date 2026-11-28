@@ -26,9 +26,14 @@ cd tests\host
 .\run_tests.bat
 ```
 
+Run it from a normal PowerShell window, not the ESP-IDF terminal (its older `cmake` may not know
+your Visual Studio version). The script uses `cmake` from PATH and the generator of an existing
+`tests\host\build` (MinGW if `gcc` is installed, otherwise CMake's default, e.g. Visual Studio).
+
 Expected: all suites pass, including new ones — `display_format`, `status_indicator`,
 `payload_builder`, `weather_parser` icon cases, `matrix_render` (canvas, font, layout,
-canvas, font, layout, rendered-sample BMP saved for visual review; panel-init failure stub).
+rendered-sample BMP saved for visual review; panel-init failure stub). The summary must end with
+`0 Failures`.
 
 ## Scenario V2 — Regenerate assets (only if sample assets change)
 

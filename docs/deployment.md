@@ -6,7 +6,10 @@
 
 ## Prerequisites
 
-- ESP-IDF v5.x installed and activated (`idf.py` on PATH)
+- ESP-IDF v5.x installed and **activated in the current PowerShell window**:
+  `. C:\Users\<you>\esp\v5.5\esp-idf\export.ps1` (or use the *ESP-IDF PowerShell* shortcut / VS Code's
+  ESP-IDF terminal). Without activation, Windows opens `idf.py` in a separate console that closes
+  immediately.
 - ESP32-WROOM-32 connected via USB
 - Serial port identified (e.g., `/dev/ttyUSB0` on Linux, `COM3` on Windows)
 - OpenWeatherMap account with a One Call 3.0 API key
@@ -45,7 +48,9 @@ Find your POSIX TZ string at [https://github.com/nayarsystems/posix_tz_db] or us
 idf.py set-target esp32
 ```
 
-This configures the build for the ESP32-WROOM-32 (Xtensa LX6 dual-core).
+This configures the build for the ESP32-WROOM-32 (Xtensa LX6 dual-core). The repository already
+targets `esp32` (see `dependencies.lock`), so this step is only needed after switching targets;
+note that it deletes `sdkconfig` and `build\`.
 
 ---
 
