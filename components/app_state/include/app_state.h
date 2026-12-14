@@ -28,6 +28,7 @@
 #define WEATHER_CONDITION_TEXT_LEN  48
 #define WEATHER_FORECAST_SLOTS       6
 #define WEATHER_TIME_LABEL_LEN       8  /* "HH:MM\0" + pad */
+#define WEATHER_ICON_CODE_LEN        4  /* OpenWeather icon code "01d" + NUL */
 
 typedef enum {
     WEATHER_FRESH,
@@ -44,7 +45,8 @@ typedef struct {
 
 typedef struct {
     float               current_temp;
-    int                 current_condition_code;  /* retained for future icon rendering */
+    int                 current_condition_code;
+    char                current_icon_code[WEATHER_ICON_CODE_LEN];  /* "01d".."50n", or "" if absent/invalid */
     char                current_condition_text[WEATHER_CONDITION_TEXT_LEN];
     hourly_slot_t       forecast[WEATHER_FORECAST_SLOTS];
     uint8_t             forecast_count;          /* 0–6 valid entries */

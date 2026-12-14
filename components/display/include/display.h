@@ -1,27 +1,31 @@
 #pragma once
 
+/* display.h — public display API (backend chosen at build time via Kconfig).
+ *
+ * Purpose : render the payload on the selected display (LED matrix or OLED).
+ * Public  : display_init(), display_render(), display_show_message().
+ * Tasks   : T005; backend implementations in display_oled.c and matrix/display_matrix.c.
+ */
+
 #include <stdbool.h>
-#include "esp_err.h"
+#include "display_payload.h"
 
-/* ── Display geometry constants ──────────────────────────────────────────── */
-#define DISPLAY_TIME_LEN        9   /* "HH:MM:SS\0" */
-#define DISPLAY_DATE_LEN        12  /* "Mon DD Mon\0" + pad */
-#define DISPLAY_WEATHER_LEN     24
-#define DISPLAY_FORECAST_LINES  3
-#define DISPLAY_FORECAST_LEN    24
-#define DISPLAY_STATUS_LEN      20
+#ifdef ESP_PLATFORM
+#  include "esp_err.h"
+#elif !defined(KRONOS_HOST_ESP_ERR)
+#  define KRONOS_HOST_ESP_ERR
+   typedef int esp_err_t;
+#  define ESP_OK         0
+#  define ESP_FAIL       (-1)
+#  define ESP_ERR_NO_MEM (-3)
+#endif
 
-/* ── Payload passed from clock_task to display_render() ─────────────────── */
-typedef struct {
-    char time_str[DISPLAY_TIME_LEN];                         /* "14:32:07" */
-    char date_str[DISPLAY_DATE_LEN];                         /* "Sun 03 Aug" */
-    char weather_summary[DISPLAY_WEATHER_LEN];               /* "21°C  Few clouds" */
-    char forecast[DISPLAY_FORECAST_LINES][DISPLAY_FORECAST_LEN]; /* "15:00  19°C  Rain" */
-    char status[DISPLAY_STATUS_LEN];                         /* "Wi-Fi: offline" */
-    bool weather_stale;
-} display_payload_t;
-
-/* ── Public API ──────────────────────────────────────────────────────────── */
+/* Initialise the selected backend. Failure is non-fatal for the caller: afterwards
+ * display_render() and display_show_message() are no-ops (LED matrix backend). */
 esp_err_t display_init(void);
+
+/* Render the payload; must not block or allocate. NULL is a no-op. */
 void      display_render(const display_payload_t *payload);
+
+/* Boot/error message screen; the next display_render() redraws the full layout. */
 void      display_show_message(const char *line1, const char *line2);

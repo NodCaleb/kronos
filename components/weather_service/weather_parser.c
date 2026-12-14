@@ -97,6 +97,16 @@ esp_err_t weather_parse(const char *json, size_t len, weather_data_t *out)
         return ESP_ERR_INVALID_RESPONSE;
     }
 
+    /* Icon code is optional: a missing or malformed value never rejects the response */
+    const cJSON *cond_icon = cJSON_GetObjectItemCaseSensitive(cond0, "icon");
+    if (cJSON_IsString(cond_icon) && cond_icon->valuestring != NULL &&
+        strlen(cond_icon->valuestring) >= 1 &&
+        strlen(cond_icon->valuestring) < sizeof(tmp.current_icon_code)) {
+        strcpy(tmp.current_icon_code, cond_icon->valuestring);
+    } else {
+        ESP_LOGW(TAG, "'current.weather[0].icon' missing or invalid; icon code left empty");
+    }
+
     /* ── hourly ──────────────────────────────────────────────────────── */
     const cJSON *hourly_arr = cJSON_GetObjectItemCaseSensitive(root, "hourly");
     if (!cJSON_IsArray(hourly_arr)) {

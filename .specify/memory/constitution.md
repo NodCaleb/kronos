@@ -1,18 +1,18 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (new) → 1.0.0
-Modified principles: N/A — initial ratification
-Added sections: Core Principles (I–XII), Technology Stack, Development Workflow, Governance
+Version change: 1.0.0 → 1.0.1
+Modified principles: None
+Modified sections: Technology Stack → Display (names the 64x64 HUB75 RGB LED matrix as a
+  supported display next to the OLED; backend is selected at build time)
+Added sections: N/A
 Removed sections: N/A
-Templates updated:
-  ✅ .specify/templates/plan-template.md — Constitution Check gates updated
-  ✅ .specify/templates/spec-template.md — Constraints section updated
-  ✅ .specify/templates/tasks-template.md — Phase descriptions updated
-Follow-up TODOs: None — all fields resolved.
+Templates updated: none required (PATCH clarification of an already allowed display type,
+  see Principle V "future display types")
+Follow-up TODOs: None
+Previous report (1.0.0): initial ratification — Core Principles (I–XII), Technology Stack,
+  Development Workflow, Governance
 -->
-
-# Kronos Constitution
 
 ## Core Principles
 
@@ -238,8 +238,9 @@ but well-bounded architecture is cheaper to extend than a tightly coupled monoli
 **Weather API**: Configurable via `app_config`; OpenWeatherMap or compatible REST API over
 HTTPS as the reference implementation
 
-**Display**: Configurable driver module; OLED (SSD1306/SH1106 over I2C) as the reference
-implementation
+**Display**: Configurable driver module with exactly one backend selected at build time
+(Kconfig); supported displays are the 64x64 HUB75 RGB LED matrix (ESP32 I2S DMA driver) and the
+OLED (SSD1306/SH1106 over I2C); the OLED remains the original reference implementation
 
 **Secrets management**: `sdkconfig.local` + NVS for runtime secrets; `secrets.h.example`
 committed as documentation template
@@ -292,4 +293,4 @@ for clarifications, wording, and non-semantic refinements.
 PRs. Reviewers are responsible for flagging violations before approval. Unresolved compliance
 disputes MUST be resolved before merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-01 | **Last Amended**: 2026-07-01
+**Version**: 1.0.1 | **Ratified**: 2026-07-01 | **Last Amended**: 2026-11-26

@@ -27,3 +27,27 @@ void build_status_string(const app_state_t *state, char *buf, size_t len)
     }
     buf[len - 1] = '\0';
 }
+
+void build_status_indicator(const app_state_t *state, status_indicator_t *out)
+{
+    const char *label;
+
+    if (state->time_state != TIME_STATE_SYNCED) {
+        out->level = DISPLAY_STATUS_GRAY;
+        label = "no sync";
+    } else if (state->wifi_state != WIFI_STATE_CONNECTED) {
+        out->level = DISPLAY_STATUS_YELLOW;
+        label = "no wifi";
+    } else if (state->weather.freshness == WEATHER_UNAVAILABLE) {
+        out->level = DISPLAY_STATUS_YELLOW;
+        label = "no wx";
+    } else if (state->weather.freshness == WEATHER_STALE) {
+        out->level = DISPLAY_STATUS_YELLOW;
+        label = "stale";
+    } else {
+        out->level = DISPLAY_STATUS_GREEN;
+        label = "synced";
+    }
+    strncpy(out->label, label, sizeof(out->label) - 1);
+    out->label[sizeof(out->label) - 1] = '\0';
+}

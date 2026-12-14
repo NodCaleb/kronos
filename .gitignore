@@ -34,6 +34,7 @@
 # ── ESP-IDF / Kronos ────────────────────────────────────────────────────────
 # Build output
 build/
+build_oled/
 sdkconfig
 sdkconfig.local
 dependencies.lock

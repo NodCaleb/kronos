@@ -88,55 +88,34 @@ Follow the official [ESP-IDF Get Started guide](https://docs.espressif.com/proje
 ## Host Unit Tests
 
 Host tests compile and run on the development machine with no ESP32 required.
-They cover the four host-testable modules: `weather_parser`, `time_format`,
-`app_config_validate`, and `build_status_string`.
+They cover the host-testable modules: `weather_parser`, `time_format`,
+`app_config_validate`, the status/payload builders in `main/`, and the LED matrix display
+logic (`display_format`, canvas, font renderer, layout, `display_matrix`, generated assets).
 
 ### Setup and Run
 
-```bash
+```powershell
 # From repo root
-cd tests/host
+cd tests\host
 cmake -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
+cmake --build build --config Debug      # --config is needed for Visual Studio generators
 
-# Linux / macOS
-./build/host_tests
-
-# Windows
-.\build\host_tests.exe
+# Run (Visual Studio generator puts the exe in build\Debug; MinGW / Make in build)
+.\build\Debug\host_tests.exe
 ```
+
+`tests\host\run_tests.bat` does the same with MinGW GCC. The generated
+`tests\host\build\matrix_render.bmp` is a rendering of the sample screen for visual review; the
+test run also reports how many pixels differ from `python_screen_sample\main_screen.bmp`
+(informational only — the final look is judged on the real panel).
 
 ### Expected Output
 
-All tests must report `PASS`. Example output:
+All tests must report `PASS` and the summary must show `0 Failures`:
 
 ```
-tests/host/test_weather_parser.c:42:TEST(WeatherParser, ParsesCurrentTemp):PASS
-tests/host/test_weather_parser.c:51:TEST(WeatherParser, RejectsEmptyHourlyArray):PASS
-tests/host/test_weather_parser.c:60:TEST(WeatherParser, RejectsMissingCurrent):PASS
-tests/host/test_weather_parser.c:70:TEST(WeatherParser, RetainsOldDataOnFailure):PASS
-tests/host/test_weather_parser.c:80:TEST(WeatherParser, RejectsZeroConditionId):PASS
-tests/host/test_time_format.c:25:TEST(TimeFormat, FormatsMidnight):PASS
-tests/host/test_time_format.c:34:TEST(TimeFormat, FormatsNoon):PASS
-tests/host/test_time_format.c:43:TEST(TimeFormat, Formats235959):PASS
-tests/host/test_time_format.c:52:TEST(TimeFormat, FormatsDate):PASS
-tests/host/test_app_config.c:28:TEST(AppConfig, RejectsEmptySsid):PASS
-tests/host/test_app_config.c:37:TEST(AppConfig, RejectsHttpUrl):PASS
-tests/host/test_app_config.c:46:TEST(AppConfig, RejectsRefreshTooLow):PASS
-tests/host/test_app_config.c:55:TEST(AppConfig, RejectsRefreshTooHigh):PASS
-tests/host/test_app_config.c:64:TEST(AppConfig, RejectsTimeoutTooHigh):PASS
-tests/host/test_app_config.c:73:TEST(AppConfig, RejectsRetryIntervalTooHigh):PASS
-tests/host/test_app_config.c:82:TEST(AppConfig, AcceptsValidConfig):PASS
-tests/host/test_status_builder.c:30:TEST(StatusBuilder, WifiConnecting):PASS
-tests/host/test_status_builder.c:39:TEST(StatusBuilder, TimeSyncing):PASS
-tests/host/test_status_builder.c:48:TEST(StatusBuilder, Synced):PASS
-tests/host/test_status_builder.c:57:TEST(StatusBuilder, WeatherStale):PASS
-tests/host/test_status_builder.c:66:TEST(StatusBuilder, WeatherUnavailable):PASS
-tests/host/test_status_builder.c:75:TEST(StatusBuilder, WifiOfflineWithSync):PASS
-tests/host/test_status_builder.c:84:TEST(StatusBuilder, OfflineNoSync):PASS
-
 -----------------------
-23 Tests 0 Failures 0 Ignored
+81 Tests 0 Failures 0 Ignored
 OK
 ```
 
@@ -148,21 +127,30 @@ tests/host/
 ├── CMakePresets.json
 ├── host_stubs.h            # Minimal stubs: esp_err_t, ESP_OK, ESP_LOGI/W/E no-ops
 ├── test_main.c             # Unity runner: calls all test suite runners
-├── test_weather_parser.c   # Tests for weather_parse()
-├── test_time_format.c      # Tests for time_format_hms() / time_format_date()
-├── test_app_config.c       # Tests for app_config_validate()
-└── test_status_builder.c   # Tests for build_status_string() — all 7 status states
+├── test_weather_parser.c   # weather_parse(), including the icon code
+├── test_time_format.c      # time_format_hms() / time_format_date()
+├── test_app_config.c       # app_config_validate()
+├── test_status_builder.c   # build_status_string() and build_status_indicator()
+├── test_payload_builder.c  # build_display_payload(): time, weather state, icon, status
+├── test_display_format.c   # date/weekday/time/temperature strings, display_icon_index()
+├── test_matrix_render.c    # canvas, fonts, generated assets, layout and dirty rectangles
+└── test_display_matrix.c   # display_init failure handling, blits per render (stub panel)
 ```
 
-The CMake project links only these platform-agnostic source files (no ESP-IDF headers):
+The CMake project links only platform-agnostic source files (no ESP-IDF headers):
 
 - `components/weather_service/weather_parser.c`
 - `components/time_sync/time_format.c`
 - `components/app_config/app_config.c` (validation path only)
-- `main/status_builder.c`
+- `main/status_builder.c`, `main/payload_builder.c`
+- `components/display/display_format.c`
+- `components/display/matrix/{canvas,font,layout,display_matrix}.c` and `matrix/assets/*.c`
 
-Platform guards (`#ifdef HOST_BUILD`) prevent any ESP32-specific code from being compiled
-on the host. The `HOST_BUILD=1` preprocessor definition is set by `CMakeLists.txt`.
+`panel_hub75.cpp` (the only file that touches the HUB75 driver) is not built on the host;
+`test_display_matrix.c` supplies a stub panel instead.
+
+Platform guards (`#ifdef HOST_BUILD`, `#ifdef ESP_PLATFORM`) prevent any ESP32-specific code from
+being compiled on the host. The `HOST_BUILD=1` preprocessor definition is set by `CMakeLists.txt`.
 
 ---
 

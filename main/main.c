@@ -12,10 +12,11 @@
 #include "wifi_manager.h"
 #include "weather_service.h"
 #include "status_builder.h"
+#include "payload_builder.h"
 
 static const char *TAG = "main";
 
-/* clock_task — priority 5, 4 KB stack; drives display every second */
+/* clock_task — priority 5, 6 KB stack; drives display every second */
 static void clock_task(void *pvArg)
 {
     (void)pvArg;
@@ -24,7 +25,6 @@ static void clock_task(void *pvArg)
 
     memset(&snap,    0, sizeof(snap));
     memset(&payload, 0, sizeof(payload));
-    strncpy(payload.weather_summary, "Weather N/A", sizeof(payload.weather_summary) - 1);
 
     while (1) {
         /* Keep app_state.local_time current from system clock */
@@ -36,49 +36,10 @@ static void clock_task(void *pvArg)
         app_state_get()->local_time = tm_local;
         app_state_unlock();
 
-        /* Snapshot shared state (5 ms timeout — never stalls display) */
-        if (app_state_try_read(&snap, pdMS_TO_TICKS(5))) {
-            time_format_hms(&snap.local_time,  payload.time_str,  sizeof(payload.time_str));
-            time_format_date(&snap.local_time, payload.date_str,  sizeof(payload.date_str));
-
-            /* Weather summary */
-            if (snap.weather.freshness == WEATHER_UNAVAILABLE) {
-                strncpy(payload.weather_summary, "Weather N/A",
-                        sizeof(payload.weather_summary) - 1);
-                payload.weather_summary[sizeof(payload.weather_summary) - 1] = '\0';
-            } else {
-                /* condition_text may exceed the display width; truncation is intentional */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wformat-truncation"
-                snprintf(payload.weather_summary, sizeof(payload.weather_summary),
-                         "%.0f\xC2\xB0  %s",
-                         (double)snap.weather.current_temp,
-                         snap.weather.current_condition_text);
-#pragma GCC diagnostic pop
-            }
-
-            /* Forecast lines (up to DISPLAY_FORECAST_LINES slots) */
-            int slots = snap.weather.forecast_count < DISPLAY_FORECAST_LINES
-                        ? snap.weather.forecast_count : DISPLAY_FORECAST_LINES;
-            for (int i = 0; i < slots; i++) {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wformat-truncation"
-                snprintf(payload.forecast[i], sizeof(payload.forecast[i]),
-                         "%s  %.0f\xC2\xB0  %s",
-                         snap.weather.forecast[i].time_label,
-                         (double)snap.weather.forecast[i].temperature,
-                         snap.weather.forecast[i].condition_text);
-#pragma GCC diagnostic pop
-            }
-            for (int i = slots; i < DISPLAY_FORECAST_LINES; i++) {
-                payload.forecast[i][0] = '\0';
-            }
-
-        }
-
-        /* Always reflect latest snapshot — executes even when mutex times out */
-        payload.weather_stale = (snap.weather.freshness == WEATHER_STALE);
-        build_status_string(&snap, payload.status, sizeof(payload.status));
+        /* Snapshot shared state (5 ms timeout — never stalls display); on timeout the
+         * previous snapshot is rendered again */
+        (void)app_state_try_read(&snap, pdMS_TO_TICKS(5));
+        build_display_payload(&snap, &payload);
 
         display_render(&payload);
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -89,7 +50,7 @@ void app_main(void)
 {
     /* ── Module wiring order (Principle VI — main.c is sole wiring point) ──────
      * 1. app_state_init()          [app_state]    — mutex + shared state struct
-     * 2. display_init()            [display]      — I2C + OLED + splash screen
+     * 2. display_init()            [display]      — LED matrix (or OLED) + boot message
      * 3. app_config_load()         [app_config]   — NVS → device_config_t
      * 4. wifi_manager_init/start() [wifi_manager] — station mode + event group
      * 5. time_sync_init/start()    [time_sync]    — SNTP + ntp_task (waits WIFI_CONNECTED_BIT)
@@ -103,10 +64,11 @@ void app_main(void)
         error_handler_fatal(TAG, "app_state_init failed", ret);
     }
 
-    /* display_init shows splash screen "Kronos v0.1.0" within 2 s (SC-001, Principle XI) */
+    /* display_init shows the boot message within 2 s (SC-001, Principle XI). A display failure
+     * is not fatal: clock, Wi-Fi, NTP and weather keep running (SC-008). */
     ret = display_init();
     if (ret != ESP_OK) {
-        error_handler_fatal(TAG, "display_init failed", ret);
+        ESP_LOGE(TAG, "display_init failed (0x%x); continuing without a display", (unsigned)ret);
     }
 
     display_show_message("Loading config...", NULL);
@@ -141,5 +103,5 @@ void app_main(void)
     }
     weather_service_start(); /* spawns weather_task (priority 3) */
 
-    xTaskCreatePinnedToCore(clock_task, "clock_task", 4096, NULL, 5, NULL, 0);
+    xTaskCreatePinnedToCore(clock_task, "clock_task", 6144, NULL, 5, NULL, 0);
 }

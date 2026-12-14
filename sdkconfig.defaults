@@ -13,8 +13,19 @@ CONFIG_ESP_TLS_USING_MBEDTLS=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 
 # Partition table
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partition-table.csv"
 
 # OTA
 CONFIG_APP_UPDATE_VERIFY_AFTER_REBOOT=y
+
+# Brownout detector at the lowest trigger voltage: Wi-Fi/DMA current spikes on the dev board
+# otherwise cause reboot loops (shows up as a blinking "Loading config..." message)
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_7=y
+
+# Display backend (build-time choice; see components/display/Kconfig.projbuild)
+CONFIG_KRONOS_DISPLAY_LED_MATRIX=y
+
+# HUB75 driver: 6-bit colour depth matches the Raspberry Pi sample and saves DMA RAM
+CONFIG_HUB75_BIT_DEPTH_6=y
