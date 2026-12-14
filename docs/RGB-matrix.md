@@ -39,6 +39,14 @@ and, in this firmware, by an ESP32 through the `esphome/esp-hub75` I2S DMA drive
 - **Power**: the panel needs its own regulated 5 V supply (several amps at full white). Never
   power it from the ESP32 board. A 64x64 panel can draw about 4 A at full brightness; the clock
   layout uses only a fraction of that, and `KRONOS_MATRIX_BRIGHTNESS` can lower it.
+- **ESP32 supply decoupling (verified on hardware)**: when the ESP32 and the panel shared one 5 V
+  supply, the panel's current pulses made the ESP32 reboot in a loop (a blinking "Loading
+  config..." message; the 5 V pin read 4.8–4.85 V). Fixes: feed the ESP32 with its own short
+  wire pair from the supply terminals (star wiring, not through the panel connector) and put a
+  470–1000 µF electrolytic (≥ 10 V, `+` to 5 V) plus a 100 nF ceramic across the ESP32's 5 V and
+  GND pins, close to the board. Adding the capacitors resolved the reboot loop.
+  `CONFIG_ESP_BROWNOUT_DET_LVL_SEL_7=y` in `sdkconfig.defaults` lowers the brownout trigger as an
+  extra margin.
 - **Level shifting**: the ESP32 outputs 3.3 V logic. The Pico drove the same panel with 3.3 V
   directly, so no level shifter is used by default. If the picture is unstable, add a 74HCT245
   (or similar) buffer between the ESP32 and the ribbon.

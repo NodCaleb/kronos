@@ -20,6 +20,10 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partition-table.csv"
 # OTA
 CONFIG_APP_UPDATE_VERIFY_AFTER_REBOOT=y
 
+# Brownout detector at the lowest trigger voltage: Wi-Fi/DMA current spikes on the dev board
+# otherwise cause reboot loops (shows up as a blinking "Loading config..." message)
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_7=y
+
 # Display backend (build-time choice; see components/display/Kconfig.projbuild)
 CONFIG_KRONOS_DISPLAY_LED_MATRIX=y
 
