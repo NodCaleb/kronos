@@ -62,17 +62,17 @@ The owner can set, in the project configuration (compile time, alongside the oth
 
 ### User Story 4 - Safe behavior when the sensor is missing or faulty (Priority: P3)
 
-If the light sensor is not connected, disconnected, or reads a clearly implausible value (stuck at an extreme), the device keeps working: the clock and weather are unaffected and the display falls back to a safe, readable brightness instead of going dark or flickering. The condition is reported in the serial log.
+If the light measurement cannot be obtained (the analog input fails to initialize or repeatedly fails to read), the device keeps working: the clock and weather are unaffected and the display falls back to a safe, readable brightness instead of going dark or flickering. The condition is reported in the serial log. A sensor that is unplugged or broken in a way that merely pulls the input to the dark end is indistinguishable from a genuinely dark room; in that case the display stays at the (still legible) minimum level.
 
-**Why this priority**: Protects the primary clock function from a hardware problem, but occurs rarely.
+**Why this priority**: Protects the primary clock function from a hardware or driver problem, but occurs rarely.
 
-**Independent Test**: Boot the device with the sensor disconnected; verify the display shows at the safe fallback brightness, the clock runs normally, and the log reports the sensor problem.
+**Independent Test**: Force the light measurement to fail (e.g., in a host test or by selecting an unusable input); verify the display shows at the safe fallback brightness, the clock runs normally, and the log reports the problem.
 
 **Acceptance Scenarios**:
 
-1. **Given** the light sensor is disconnected at boot, **When** the device starts, **Then** the display is shown at the fallback brightness and a warning is logged.
-2. **Given** the sensor becomes disconnected while running, **When** the implausible reading persists, **Then** the display moves to the fallback brightness and a warning is logged once (not repeatedly flooding the log).
-3. **Given** the sensor reconnects, **When** readings become plausible again, **Then** automatic brightness resumes.
+1. **Given** the light measurement cannot be initialized at boot, **When** the device starts, **Then** the display is shown at the fallback brightness and a warning is logged.
+2. **Given** the measurement starts failing while running, **When** the failure persists, **Then** the display moves to the fallback brightness and a warning is logged once (not repeatedly flooding the log).
+3. **Given** the measurement works again, **When** readings become valid, **Then** automatic brightness resumes.
 
 ---
 
@@ -104,7 +104,7 @@ If the light sensor is not connected, disconnected, or reads a clearly implausib
   - enabling/disabling the dynamic brightness feature.
 - **FR-006**: When dynamic brightness is disabled, the system MUST use the existing fixed brightness setting and MUST NOT require or read the light sensor.
 - **FR-007**: The system MUST reject or clearly constrain invalid configuration (minimum above maximum, reversed thresholds, out-of-range values, pin conflicting with display pins) at build time.
-- **FR-008**: The system MUST detect a missing or implausible sensor reading, fall back to a safe, readable brightness, continue normal operation of time and weather display, and resume automatic adjustment when readings become plausible again.
+- **FR-008**: The system MUST detect a failing light measurement (initialization failure or persistent read errors), fall back to a safe, readable brightness, continue normal operation of time and weather display, and resume automatic adjustment when measurements succeed again. Detection of an unplugged sensor by its voltage alone is out of scope (see Assumptions).
 - **FR-009**: The system MUST log, in the serial log, the feature's state at startup (enabled/disabled, range, pin) and significant events (sensor fault detected/cleared); periodic brightness changes SHOULD be logged only at debug level to avoid flooding the log.
 - **FR-010**: Brightness measurement and adjustment MUST NOT block or delay the clock, weather, Wi-Fi, or time synchronization functions, and MUST NOT cause visible glitches in the displayed content.
 - **FR-011**: The brightness-mapping logic (conversion of a light reading into a brightness level, including limits, smoothing, and fault handling) MUST be testable independently of the hardware.
@@ -124,7 +124,7 @@ If the light sensor is not connected, disconnected, or reads a clearly implausib
 - **SC-002**: In steady lighting for at least 10 minutes, the display shows no visible brightness flicker or oscillation (zero perceptible brightness changes on a stable sensor).
 - **SC-003**: At the configured minimum brightness in a fully dark room, the time remains readable from at least 2 meters, and the display's emitted light is clearly lower than at maximum brightness.
 - **SC-004**: The owner can change the minimum, maximum, thresholds, and pin in the configuration file and see the new behavior after a single rebuild, without changing any source code.
-- **SC-005**: With the sensor disconnected, the device starts and shows the clock at a readable brightness within the usual startup time, and no clock, weather, or network function is affected.
+- **SC-005**: With the light measurement failing, the device starts and shows the clock at the fallback brightness within the usual startup time, and no clock, weather, or network function is affected.
 - **SC-006**: The brightness feature adds no perceptible delay to the per-second clock update (no missed or late time updates attributable to brightness handling over 24 hours of operation).
 
 ## Assumptions
@@ -137,6 +137,8 @@ If the light sensor is not connected, disconnected, or reads a clearly implausib
 - The brightness-to-light mapping is a smooth monotonic curve between the thresholds; the specific curve shape is a design decision for the planning phase.
 - The existing fixed brightness setting remains available and is used as the fallback and as the value when the feature is disabled.
 - Fully turning the display off in darkness is out of scope; the display always stays at least at the minimum level.
+- A voltage near the dark end cannot be told apart from a disconnected sensor on this hardware (a very dark photo resistor is hundreds of kΩ), so only measurement failures are treated as sensor faults; an unplugged sensor results in the minimum level, which stays legible.
+- Which side of the voltage divider the photo resistor sits on depends on the owner's wiring; both orientations are supported by a single compile-time setting.
 
 ## Embedded & Security Constraints *(Kronos Constitution)*
 
