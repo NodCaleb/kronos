@@ -289,7 +289,7 @@ The LED matrix is refreshed continuously by the `esp-hub75` I2S DMA driver witho
 
 | File | Backend | Role |
 |---|---|---|
-| `include/display.h` | both | public API (`display_init`, `display_render`, `display_show_message`) |
+| `include/display.h` | both | public API (`display_init`, `display_render`, `display_show_message`, `display_set_brightness`) |
 | `include/display_payload.h` | both | portable `display_payload_t`, `display_status_level_t` (no ESP-IDF includes) |
 | `display_oled.c` | OLED | SSD1306 text pages (`nopnop2002/ssd1306`) |
 | `include/display_format.h`, `display_format.c` | matrix | date/weekday/time/temperature strings, `display_icon_index()` |
@@ -314,6 +314,10 @@ void display_render(const display_payload_t *payload);
 
 void display_show_message(const char *line1, const char *line2);
 // Boot/error message; the next display_render() redraws the full layout.
+
+void display_set_brightness(uint8_t level);
+// Panel brightness 1-255 (0 is clamped to 1). Thread-safe with respect to display_render().
+// No-op without a working panel and on the OLED backend.
 ```
 
 **`display_payload_t` fields** (`display_payload.h`):
@@ -350,6 +354,50 @@ display_init();   // may fail without a panel; the firmware keeps running
 display_payload_t payload;
 build_display_payload(&snapshot, &payload);   // main/payload_builder.c
 display_render(&payload);
+```
+
+---
+
+## `ambient_light`
+
+**Directory**: `components/ambient_light/`  
+**Purpose**: Optional dynamic brightness for the LED matrix. A photo resistor in a voltage divider
+is read on an ADC1 pin; the level is passed to a callback (`display_set_brightness`, wired in
+`main.c`), so the component does not depend on `display`. Compiled only when
+`CONFIG_KRONOS_AUTO_BRIGHTNESS` is set.
+
+**FreeRTOS task**: `ambient_light_task`, priority 2, 3 KB stack, one sample every 50 ms.
+
+**Source files**:
+
+| File | Role |
+|---|---|
+| `include/ambient_light.h`, `ambient_light.c` | `ambient_light_start()`, the task, policy built from Kconfig |
+| `brightness_ctrl.[ch]` | pure C: squared mapping, smoothing, dead-band, fault fallback (host-tested) |
+| `light_sensor.[ch]` | ADC1 one-shot reading in millivolts, calibration, optional inversion |
+| `ambient_light_config.h` | build-time checks: min ≤ max, dark < bright, pin not used by the panel |
+| `Kconfig.projbuild` | *Kronos Ambient Light* options (see `docs/RGB-matrix.md`) |
+
+**Public API**:
+
+```c
+typedef void (*ambient_light_apply_fn)(uint8_t level);
+
+esp_err_t ambient_light_start(ambient_light_apply_fn apply);
+// Init the ADC, apply the first level synchronously, start the task. An ADC init failure
+// applies the fallback level (CONFIG_KRONOS_MATRIX_BRIGHTNESS), logs a warning and keeps
+// retrying; returns ESP_OK. ESP_ERR_INVALID_ARG for a NULL callback or invalid configuration.
+```
+
+**Logging** (tag `ambient`): the settings at start, one warning when the sensor becomes unusable
+(20 failed reads in a row), one info line when it recovers (20 good reads), and the optional
+calibration line once per second (`KRONOS_LIGHT_CALIBRATION_LOG`).
+
+**Usage example** (`main.c`):
+```c
+#if CONFIG_KRONOS_AUTO_BRIGHTNESS
+ambient_light_start(display_set_brightness);
+#endif
 ```
 
 ---

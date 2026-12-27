@@ -2,7 +2,8 @@
  *
  * Purpose : implement display.h on the 64x64 HUB75 panel: keep a shadow canvas, let the
  *           layout redraw only changed fields and blit just those rectangles.
- * Public  : display_init(), display_render(), display_show_message() (see display.h).
+ * Public  : display_init(), display_render(), display_show_message(), display_set_brightness()
+ *           (see display.h).
  * Tasks   : T019; heap logging T041.
  *
  * display_init() failing is non-fatal: the module stays inactive and the other two calls
@@ -131,6 +132,15 @@ void display_render(const display_payload_t *payload)
         ESP_LOGI(TAG, "first full render %lld ms after display_init",
                  (long long)((NOW_US() - s_init_start_us) / 1000));
     }
+}
+
+void display_set_brightness(uint8_t level)
+{
+    if (!s_ready) {
+        return;
+    }
+    ESP_LOGD(TAG, "brightness -> %u", (unsigned)level);
+    panel_set_brightness(level);
 }
 
 void display_show_message(const char *line1, const char *line2)

@@ -115,7 +115,7 @@ All tests must report `PASS` and the summary must show `0 Failures`:
 
 ```
 -----------------------
-81 Tests 0 Failures 0 Ignored
+97 Tests 0 Failures 0 Ignored
 OK
 ```
 
@@ -134,7 +134,8 @@ tests/host/
 ├── test_payload_builder.c  # build_display_payload(): time, weather state, icon, status
 ├── test_display_format.c   # date/weekday/time/temperature strings, display_icon_index()
 ├── test_matrix_render.c    # canvas, fonts, generated assets, layout and dirty rectangles
-└── test_display_matrix.c   # display_init failure handling, blits per render (stub panel)
+├── test_display_matrix.c   # display_init failure handling, blits per render, brightness (stub panel)
+└── test_brightness_ctrl.c  # ambient light controller: mapping, smoothing, config validity, faults
 ```
 
 The CMake project links only platform-agnostic source files (no ESP-IDF headers):
@@ -145,6 +146,7 @@ The CMake project links only platform-agnostic source files (no ESP-IDF headers)
 - `main/status_builder.c`, `main/payload_builder.c`
 - `components/display/display_format.c`
 - `components/display/matrix/{canvas,font,layout,display_matrix}.c` and `matrix/assets/*.c`
+- `components/ambient_light/brightness_ctrl.c` (the ADC and task code is verified on hardware)
 
 `panel_hub75.cpp` (the only file that touches the HUB75 driver) is not built on the host;
 `test_display_matrix.c` supplies a stub panel instead.

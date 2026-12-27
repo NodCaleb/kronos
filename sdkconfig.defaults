@@ -29,3 +29,7 @@ CONFIG_KRONOS_DISPLAY_LED_MATRIX=y
 
 # HUB75 driver: 6-bit colour depth matches the Raspberry Pi sample and saves DMA RAM
 CONFIG_HUB75_BIT_DEPTH_6=y
+
+# Dynamic brightness from a photo resistor on GPIO34 (ADC1); thresholds and levels keep their
+# Kconfig defaults, see components/ambient_light/Kconfig.projbuild and docs/RGB-matrix.md
+CONFIG_KRONOS_AUTO_BRIGHTNESS=y

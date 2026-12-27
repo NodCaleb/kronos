@@ -1,0 +1,77 @@
+menu "Kronos Ambient Light"
+    depends on KRONOS_DISPLAY_LED_MATRIX
+
+    config KRONOS_AUTO_BRIGHTNESS
+        bool "Dynamic brightness from a photo resistor"
+        default y
+        help
+            Adjust the LED matrix brightness to the room light measured by a photo resistor
+            in a voltage divider on an ADC1 pin. When disabled, the panel stays at the fixed
+            "Brightness" level and the ADC is not touched.
+
+    if KRONOS_AUTO_BRIGHTNESS
+
+        config KRONOS_AUTO_BRIGHTNESS_MIN
+            int "Minimum brightness (1-255)"
+            range 1 KRONOS_AUTO_BRIGHTNESS_MAX
+            default 8
+            help
+                Brightness in the darkest room. Never 0, so the clock stays readable.
+
+        config KRONOS_AUTO_BRIGHTNESS_MAX
+            int "Maximum brightness (1-255)"
+            range 1 255
+            default 255
+            help
+                Brightness in a bright room.
+
+        config KRONOS_LIGHT_DARK_MV
+            int "Dark threshold (mV on the sensor pin)"
+            range 0 3100
+            default 150
+            help
+                Pin voltage (after the orientation step) at or below which the minimum
+                brightness applies. Use the calibration log to measure it.
+
+        config KRONOS_LIGHT_BRIGHT_MV
+            int "Bright threshold (mV on the sensor pin)"
+            range 1 3100
+            default 1500
+            help
+                Pin voltage at or above which the maximum brightness applies. Must be greater
+                than the dark threshold.
+
+        config KRONOS_AUTO_BRIGHTNESS_RESPONSE_MS
+            int "Response time constant (ms)"
+            range 200 10000
+            default 1000
+            help
+                Smoothing time constant. The brightness follows a sudden light change in about
+                three times this value. Larger values are calmer, smaller values react faster.
+
+        config KRONOS_LIGHT_SENSOR_GPIO
+            int "Sensor GPIO (ADC1 input-only pins 32-39)"
+            range 32 39
+            default 34
+            help
+                Midpoint of the voltage divider. Must be an ADC1 pin (ADC2 conflicts with
+                Wi-Fi) and must not be one of the panel pins.
+
+        config KRONOS_LIGHT_SENSOR_INVERTED
+            bool "Photo resistor on the GND side of the divider"
+            default n
+            help
+                Disabled: photo resistor between 3V3 and the pin, fixed resistor to GND
+                (voltage rises with light). Enabled: photo resistor between the pin and GND,
+                fixed resistor to 3V3 (voltage falls with light, the reading is inverted).
+
+        config KRONOS_LIGHT_CALIBRATION_LOG
+            bool "Log the light reading once per second"
+            default n
+            help
+                Logs the measured millivolts and the resulting level at INFO level, to help
+                choose the dark and bright thresholds. Turn it off after calibrating.
+
+    endif
+
+endmenu

@@ -58,6 +58,7 @@ set(SOURCES_UNDER_TEST
     ../../components/display/matrix/display_matrix.c
     ../../components/display/display_format.c
     ../../main/payload_builder.c
+    ../../components/ambient_light/brightness_ctrl.c
 )
 
 # Generated fonts and icons (tools/gen_assets.py)
@@ -75,6 +76,7 @@ set(TEST_SOURCES
     test_display_format.c
     test_payload_builder.c
     test_display_matrix.c
+    test_brightness_ctrl.c
 )
 
 add_executable(host_tests ${SOURCES_UNDER_TEST} ${MATRIX_ASSET_SOURCES} ${TEST_SOURCES})
@@ -90,6 +92,7 @@ target_include_directories(host_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/matrix
     ${CMAKE_CURRENT_SOURCE_DIR}/../../components/display/matrix/assets
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../components/ambient_light
     ${CMAKE_CURRENT_SOURCE_DIR}/../../main
 )
 

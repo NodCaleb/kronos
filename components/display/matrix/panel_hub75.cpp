@@ -1,19 +1,32 @@
-/* panel_hub75.cpp — esp-hub75 (I2S DMA) adapter; the only file that includes the driver (T011). */
+/* panel_hub75.cpp — esp-hub75 (I2S DMA) adapter; the only file that includes the driver (T011).
+ *
+ * set_brightness() rewrites the output-enable bits inside the same DMA words that draw_pixels()
+ * writes, so blit/clear/set_brightness are serialised with one mutex. */
 
 #include "panel.h"
 #include <new>
 #include "sdkconfig.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "hub75.h"
 
 static const char *TAG = "panel";
 
-static Hub75Driver *s_driver = nullptr;
+static Hub75Driver      *s_driver = nullptr;
+static SemaphoreHandle_t s_lock   = nullptr;
 
 extern "C" esp_err_t panel_init(void)
 {
     if (s_driver != nullptr) {
         return ESP_OK;
+    }
+
+    if (s_lock == nullptr) {
+        s_lock = xSemaphoreCreateMutex();
+        if (s_lock == nullptr) {
+            return ESP_ERR_NO_MEM;
+        }
     }
 
     Hub75Config cfg{};
@@ -61,16 +74,33 @@ extern "C" void panel_blit_rgb888(int x, int y, int w, int h, const uint8_t *rgb
         return;
     }
     /* draw_pixels expects tightly packed rows, the canvas rows are stride_bytes apart */
+    xSemaphoreTake(s_lock, portMAX_DELAY);
     for (int row = 0; row < h; row++) {
         s_driver->draw_pixels((uint16_t)x, (uint16_t)(y + row), (uint16_t)w, 1,
                               rgb + (size_t)row * (size_t)stride_bytes,
                               Hub75PixelFormat::RGB888);
     }
+    xSemaphoreGive(s_lock);
 }
 
 extern "C" void panel_clear(void)
 {
     if (s_driver != nullptr) {
+        xSemaphoreTake(s_lock, portMAX_DELAY);
         s_driver->clear();
+        xSemaphoreGive(s_lock);
     }
+}
+
+extern "C" void panel_set_brightness(uint8_t level)
+{
+    if (s_driver == nullptr) {
+        return;
+    }
+    if (level == 0) {
+        level = 1;   /* the driver treats 0 as "display off" */
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_driver->set_brightness(level);
+    xSemaphoreGive(s_lock);
 }
