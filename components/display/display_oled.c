@@ -81,3 +81,9 @@ void display_show_message(const char *line1, const char *line2)
     render_page(4, line2);
     memset(s_last_time, 0, sizeof(s_last_time)); /* force full redraw on next render */
 }
+
+/* The OLED has no brightness control wired up; present so main.c links with either backend. */
+void display_set_brightness(uint8_t level)
+{
+    (void)level;
+}

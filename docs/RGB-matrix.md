@@ -38,7 +38,9 @@ and, in this firmware, by an ESP32 through the `esphome/esp-hub75` I2S DMA drive
   GND together.
 - **Power**: the panel needs its own regulated 5 V supply (several amps at full white). Never
   power it from the ESP32 board. A 64x64 panel can draw about 4 A at full brightness; the clock
-  layout uses only a fraction of that, and `KRONOS_MATRIX_BRIGHTNESS` can lower it.
+  layout uses only a fraction of that, and the brightness settings can lower it (with dynamic
+  brightness the panel dims in a dark room, see below; `KRONOS_MATRIX_BRIGHTNESS` is then the
+  fixed fallback level).
 - **ESP32 supply decoupling (verified on hardware)**: when the ESP32 and the panel shared one 5 V
   supply, the panel's current pulses made the ESP32 reboot in a loop (a blinking "Loading
   config..." message; the 5 V pin read 4.8–4.85 V). Fixes: feed the ESP32 with its own short
@@ -57,6 +59,61 @@ and, in this firmware, by an ESP32 through the `esphome/esp-hub75` I2S DMA drive
 - The FM6126A register initialisation that the sample performs with its `c12`/`c13` loops is done
   by the driver (`Hub75ShiftDriver::FM6126A`). If the panel stays dark or dim, port those loops as
   a pre-init step (task T044).
+
+## Dynamic brightness (photo resistor)
+
+The panel can follow the room light: a photo resistor (LDR) and a fixed resistor form a voltage
+divider read by an ADC1 pin, and the brightness goes between a minimum (dark room) and a maximum
+(bright room). Everything is set at compile time; the feature is on by default.
+
+### Wiring
+
+Any LDR works; the defaults suit a typical one (about 10 kΩ lit, several hundred kΩ dark) with a
+10 kΩ fixed resistor. The default input is GPIO34 (ADC1, input only, free of panel pins).
+
+```text
+3V3 ──[ photo resistor ]──┬──[ 10 kΩ fixed ]── GND      KRONOS_LIGHT_SENSOR_INVERTED = n
+                          ├── GPIO34
+                          └──[ 100 nF ]── GND (recommended)
+
+3V3 ──[ 10 kΩ fixed ]──┬──[ photo resistor ]── GND       KRONOS_LIGHT_SENSOR_INVERTED = y
+                       ├── GPIO34
+                       └──[ 100 nF ]── GND (recommended)
+```
+
+Keep the leads short and away from the panel ribbon; the 100 nF capacitor from the GPIO34 node to
+GND suppresses noise from the panel signals. Use only ADC1 pins (GPIO32–39): ADC2 conflicts with
+Wi-Fi. The build fails if the pin is also used by a panel signal.
+
+### Configuration (`idf.py menuconfig` → *Kronos Ambient Light*)
+
+| Option | Default | Meaning |
+|---|---|---|
+| `KRONOS_AUTO_BRIGHTNESS` | `y` | `n` keeps the fixed `KRONOS_MATRIX_BRIGHTNESS`; the ADC is not touched |
+| `KRONOS_AUTO_BRIGHTNESS_MIN` | 8 | brightness in the darkest room (1–255, never 0) |
+| `KRONOS_AUTO_BRIGHTNESS_MAX` | 255 | brightness in a bright room |
+| `KRONOS_LIGHT_DARK_MV` | 150 | sensor voltage at or below which the minimum applies |
+| `KRONOS_LIGHT_BRIGHT_MV` | 1500 | sensor voltage at or above which the maximum applies (> dark) |
+| `KRONOS_AUTO_BRIGHTNESS_RESPONSE_MS` | 1000 | smoothing time constant; the display follows a light change in about 3× this |
+| `KRONOS_LIGHT_SENSOR_GPIO` | 34 | ADC1 input (32–39) |
+| `KRONOS_LIGHT_SENSOR_INVERTED` | `n` | `y` when the photo resistor is on the GND side of the divider |
+| `KRONOS_LIGHT_CALIBRATION_LOG` | `n` | log the measured millivolts and level once per second |
+
+Between the two thresholds the brightness follows a squared curve (eyes see low light levels
+more finely), smoothed over time so there is no flicker. If the sensor stops working (ADC error)
+the panel falls back to `KRONOS_MATRIX_BRIGHTNESS`, one warning is logged, and dynamic brightness
+resumes by itself when readings return. An unplugged or fully dark sensor reads like a dark room
+and gives the minimum brightness; that is not treated as a fault.
+
+### Calibration
+
+1. Set `KRONOS_LIGHT_CALIBRATION_LOG=y`, build, flash and run `idf.py monitor`.
+2. Note `mv` in the darkest room; set `KRONOS_LIGHT_DARK_MV` slightly above it.
+3. Note `mv` in the brightest typical condition; set `KRONOS_LIGHT_BRIGHT_MV` slightly below it.
+4. Set `KRONOS_LIGHT_CALIBRATION_LOG=n` and rebuild.
+
+If the lowest brightness looks banded or flickers (6-bit colour depth), raise
+`KRONOS_AUTO_BRIGHTNESS_MIN`.
 
 ## Hardware validation log
 

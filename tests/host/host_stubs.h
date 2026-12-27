@@ -21,6 +21,7 @@ typedef unsigned int TickType_t;
 #define ESP_LOGI(tag, fmt, ...) ((void)0)
 #define ESP_LOGW(tag, fmt, ...) ((void)0)
 #define ESP_LOGE(tag, fmt, ...) ((void)0)
+#define ESP_LOGD(tag, fmt, ...) ((void)0)
 
 /* localtime_r is POSIX; on Windows MinGW use localtime_s with swapped args */
 #ifdef _WIN32

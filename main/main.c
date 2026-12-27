@@ -8,6 +8,10 @@
 #include "app_state.h"
 #include "display.h"
 #include "time_sync.h"
+#include "sdkconfig.h"
+#if CONFIG_KRONOS_AUTO_BRIGHTNESS
+#include "ambient_light.h"
+#endif
 #include "error_handler.h"
 #include "wifi_manager.h"
 #include "weather_service.h"
@@ -51,6 +55,8 @@ void app_main(void)
     /* ── Module wiring order (Principle VI — main.c is sole wiring point) ──────
      * 1. app_state_init()          [app_state]    — mutex + shared state struct
      * 2. display_init()            [display]      — LED matrix (or OLED) + boot message
+     * 2a. ambient_light_start()    [ambient_light] — optional (CONFIG_KRONOS_AUTO_BRIGHTNESS):
+     *                                               photo resistor → display_set_brightness()
      * 3. app_config_load()         [app_config]   — NVS → device_config_t
      * 4. wifi_manager_init/start() [wifi_manager] — station mode + event group
      * 5. time_sync_init/start()    [time_sync]    — SNTP + ntp_task (waits WIFI_CONNECTED_BIT)
@@ -70,6 +76,14 @@ void app_main(void)
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "display_init failed (0x%x); continuing without a display", (unsigned)ret);
     }
+
+#if CONFIG_KRONOS_AUTO_BRIGHTNESS
+    /* A failure leaves the fixed CONFIG_KRONOS_MATRIX_BRIGHTNESS in place; never fatal. */
+    ret = ambient_light_start(display_set_brightness);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "ambient_light_start failed (0x%x); using fixed brightness", (unsigned)ret);
+    }
+#endif
 
     display_show_message("Loading config...", NULL);
     /* static: wifi_task/ntp_task/weather_task keep this pointer after app_main's task is deleted */

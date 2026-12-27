@@ -12,6 +12,7 @@ void run_matrix_render_tests(void);
 void run_display_format_tests(void);
 void run_payload_builder_tests(void);
 void run_display_matrix_tests(void);
+void run_brightness_ctrl_tests(void);
 
 int main(void)
 {
@@ -25,5 +26,6 @@ int main(void)
     run_display_format_tests();
     run_payload_builder_tests();
     run_display_matrix_tests();
+    run_brightness_ctrl_tests();
     return UNITY_END();
 }

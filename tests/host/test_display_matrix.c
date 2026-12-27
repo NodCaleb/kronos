@@ -28,6 +28,15 @@ void panel_blit_rgb888(int x, int y, int w, int h, const uint8_t *rgb, int strid
 
 void panel_clear(void) {}
 
+static int     s_brightness_calls;
+static uint8_t s_last_brightness;
+
+void panel_set_brightness(uint8_t level)
+{
+    s_brightness_calls++;
+    s_last_brightness = level;
+}
+
 static display_payload_t sample_payload(void)
 {
     display_payload_t p;
@@ -131,6 +140,20 @@ static void test_message_handles_null_and_long_lines(void)
     TEST_ASSERT_GREATER_THAN_INT(0, s_blit_count);
 }
 
+static void test_set_brightness_forwards_after_init_and_is_noop_without_panel(void)
+{
+    s_brightness_calls = 0;
+    s_panel_result = ESP_FAIL;
+    TEST_ASSERT_NOT_EQUAL(ESP_OK, display_init());
+    display_set_brightness(100);
+    TEST_ASSERT_EQUAL_INT(0, s_brightness_calls);
+
+    start_display();
+    display_set_brightness(42);
+    TEST_ASSERT_EQUAL_INT(1, s_brightness_calls);
+    TEST_ASSERT_EQUAL_UINT8(42, s_last_brightness);
+}
+
 void run_display_matrix_tests(void)
 {
     RUN_TEST(test_init_failure_is_non_fatal_and_calls_are_noops);
@@ -138,4 +161,5 @@ void run_display_matrix_tests(void)
     RUN_TEST(test_only_changed_fields_are_blitted);
     RUN_TEST(test_message_forces_full_redraw_on_next_render);
     RUN_TEST(test_message_handles_null_and_long_lines);
+    RUN_TEST(test_set_brightness_forwards_after_init_and_is_noop_without_panel);
 }

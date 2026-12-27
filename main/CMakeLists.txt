@@ -9,4 +9,5 @@ idf_component_register(
         error_handler
         wifi_manager
         weather_service
+        ambient_light
 )

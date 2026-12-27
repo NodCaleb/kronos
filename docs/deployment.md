@@ -66,6 +66,7 @@ Key settings to review:
 |---|---|---|
 | Kronos Display → Display backend | LED matrix or OLED (exactly one per build) | LED matrix |
 | Kronos Display → LED matrix | Rotation, brightness, GPIO pins (see `docs/RGB-matrix.md`) | 180°, 255, table in `docs/RGB-matrix.md` |
+| Kronos Ambient Light | Dynamic brightness from a photo resistor: enable, min/max level, dark/bright thresholds, response time, GPIO, orientation (see `docs/RGB-matrix.md`) | on, 8..255, 150/1500 mV, 1000 ms, GPIO34 |
 | Component config → HUB75 RGB LED Matrix Driver → Panel Settings | Bit depth | 6 (`CONFIG_HUB75_BIT_DEPTH_6`) |
 | Component config → ESP System Settings → Log output | Default log level | `INFO` |
 | Component config → mbedTLS | Certificate bundle | Full (required for OWM HTTPS) |

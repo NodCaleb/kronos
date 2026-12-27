@@ -43,6 +43,7 @@
 | `time_sync` | `components/time_sync/` | SNTP init, POSIX TZ, periodic re-sync, and time formatting |
 | `weather_service` | `components/weather_service/` | HTTPS weather fetch, cJSON parse, and stale-data management |
 | `display` | `components/display/` | All rendering (LED matrix or OLED backend, chosen at build time); accepts only `display_payload_t` input |
+| `ambient_light` | `components/ambient_light/` | Optional (LED matrix): photo-resistor ADC reading mapped to the panel brightness |
 
 `main/main.c` is the sole module-wiring point. All `_init()` and `_start()` calls live there.
 `main/payload_builder.c` and `main/status_builder.c` turn the state snapshot into the
@@ -79,7 +80,8 @@ main
  ├── wifi_manager  ──► app_config, app_state
  ├── time_sync     ──► app_config, app_state, wifi_manager
  ├── weather_service ► app_config, app_state, wifi_manager
- └── display
+ ├── display
+ └── ambient_light   (optional; main passes display_set_brightness as its callback)
 
 wifi_manager, time_sync, weather_service all read wifi event group from wifi_manager.
 display has NO dependency on any network or config module (Principle V).
@@ -100,6 +102,7 @@ Four dedicated tasks share `app_state` through a mutex (`xSemaphoreCreateMutex`)
 | `wifi_task` | 4 | 4 KB | `wifi_manager_start()` | Drives Wi-Fi connect/reconnect; exponential back-off; updates `app_state.wifi_state` |
 | `ntp_task` | 3 | 3 KB | `time_sync_start()` | Waits on `WIFI_CONNECTED_BIT`; calls `esp_sntp_init()`; re-syncs every 3 h |
 | `weather_task` | 3 | 6 KB | `weather_service_start()` | Waits on `WIFI_CONNECTED_BIT`; HTTPS fetch + parse on configurable interval |
+| `ambient_light_task` | 2 | 3 KB | `ambient_light_start()` | Optional; samples the photo resistor every 50 ms and calls `display_set_brightness()` when the level changes |
 
 `clock_task` uses `app_state_try_read()` with a 5 ms timeout to avoid priority inversion.
 `wifi_task` and `ntp_task` / `weather_task` use `xEventGroupWaitBits()` on the
